@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-Hant">
+<head th:replace="~{fragments/layout :: head('商品')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('products')}"></header>
+<main class="page">
+  <h1>商品</h1>
+  <div th:replace="~{fragments/layout :: messages}"></div>
+  <div class="product-grid">
+    <article class="product-card" th:each="p : ${products}">
+      <div class="product-icon" th:text="${p.icon}">📦</div>
+      <h3 th:text="${p.name}">商品名稱</h3>
+      <div class="muted" th:text="${p.seller.sellerDisplayName}">賣家</div>
+      <div class="price" th:text="|NT$${#numbers.formatInteger(p.price, 1, 'COMMA')}|">NT$0</div>
+      <div class="muted" th:text="|剩餘庫存 ${p.stock} 件|">剩餘庫存</div>
+      <form method="post" th:action="@{/cart/add}">
+        <input type="hidden" name="productId" th:value="${p.productId}">
+        <button type="submit" class="secondary block"
+                th:disabled="${p.seller.memberId == currentMember.memberId or p.stock == 0}"
+                th:text="${p.seller.memberId == currentMember.memberId} ? '自己的商品' : '加入購物車'">加入購物車</button>
+      </form>
+    </article>
+  </div>
+</main>
+</body>
+</html>

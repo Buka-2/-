@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-Hant">
+<head th:fragment="head(title)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title th:text="${title} + '｜EB 網購平台'">EB 網購平台</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<header th:fragment="header(active)" class="topbar">
+  <a class="brand" th:href="@{/cart}"><span class="logo">EB</span>網購平台</a>
+  <nav class="nav">
+    <a th:href="@{/products}" th:classappend="${active == 'products'} ? 'active' : ''">商品</a>
+    <a th:href="@{/cart}" th:classappend="${active == 'cart'} ? 'active' : ''">購物車
+      <span class="count" th:if="${cartCount != null and cartCount > 0}" th:text="${cartCount}"></span></a>
+    <a th:href="@{/orders}" th:classappend="${active == 'orders'} ? 'active' : ''">我的訂單</a>
+    <a th:href="@{/notifications}" th:classappend="${active == 'notifications'} ? 'active' : ''">通知
+      <span class="count" th:if="${unreadCount != null and unreadCount > 0}" th:text="${unreadCount}"></span></a>
+  </nav>
+  <div class="user" th:if="${currentMember != null}">
+    <span th:text="${currentMember.name}">王小明</span>
+    <span class="wallet" th:text="|錢包 NT$${#numbers.formatInteger(currentMember.walletBalance, 1, 'COMMA')}|">錢包 NT$1,000</span>
+    <form method="post" th:action="@{/logout}"><button type="submit" class="link">登出</button></form>
+  </div>
+</header>
+
+<div th:fragment="messages">
+  <div class="alert error" th:if="${error}" th:text="${error}"></div>
+  <div class="alert ok" th:if="${toast}" th:text="${toast}"></div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-Hant">
+<head th:replace="~{fragments/layout :: head('結帳')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('cart')}"></header>
+<main class="page">
+  <h1>結帳</h1>
+  <div th:replace="~{fragments/layout :: messages}"></div>
+  <div class="alert warn" th:each="notice : ${preview.notices()}" th:text="${notice}"></div>
+
+  <form id="placeForm" method="post" th:action="@{/checkout/place}" class="checkout-layout">
+    <div class="checkout-main">
+
+      <!-- 1. items -->
+      <section class="card">
+        <div class="card-head">🏪 <b th:text="${preview.seller().sellerDisplayName}">賣家</b></div>
+        <table class="table">
+          <thead><tr><th>商品</th><th class="num">單價</th><th class="num">數量</th><th class="num">小計</th></tr></thead>
+          <tbody>
+          <tr th:each="item : ${preview.items()}">
+            <td><span class="item-icon" th:text="${item.product.icon}"></span><span th:text="${item.product.name}"></span></td>
+            <td class="num" th:text="|NT$${#numbers.formatInteger(item.product.price, 1, 'COMMA')}|"></td>
+            <td class="num" th:text="${item.quantity}"></td>
+            <td class="num" th:text="|NT$${#numbers.formatInteger(item.subtotal, 1, 'COMMA')}|"></td>
+          </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 2. shipping address -->
+      <section class="card">
+        <div class="card-head"><b>收件地址</b></div>
+        <div class="card-body">
+          <select name="addressId" th:if="${preview.hasAddress()}" class="block">
+            <option th:each="a : ${preview.addresses()}"
+                    th:value="${a.addressId}"
+                    th:selected="${a.addressId == selectedAddressId}"
+                    th:text="${a.label} + (${a.defaultAddress} ? '（預設）' : '')"></option>
+          </select>
+          <div class="alert warn" th:unless="${preview.hasAddress()}">請先新增收件地址</div>
+        </div>
+      </section>
+
+      <!-- 3. coupon -->
+      <section class="card">
+        <div class="card-head"><b>優惠券</b></div>
+        <div class="card-body">
+          <div th:if="${preview.appliedCoupon() != null}" class="coupon-applied">
+            <span>已套用
+              <b th:text="${preview.appliedCoupon().code}"></b>
+              （<span th:text="${preview.appliedCoupon().title}"></span>）</span>
+            <button type="submit" class="link danger" th:formaction="@{/checkout/coupon}"
+                    name="action" value="remove">移除</button>
+          </div>
+          <div th:if="${preview.appliedCoupon() == null}">
+            <div class="inline-row">
+              <input type="text" name="couponCode" placeholder="輸入優惠券代碼" th:value="${enteredCoupon}">
+              <button type="submit" class="secondary" th:formaction="@{/checkout/coupon}"
+                      name="action" value="apply">套用</button>
+            </div>
+            <div class="field-error" th:if="${preview.couponError() != null}" th:text="${preview.couponError()}"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. payment method -->
+      <section class="card">
+        <div class="card-head"><b>付款方式</b></div>
+        <div class="card-body">
+          <label class="radio-line">
+            <input type="radio" name="paymentMethod" value="EB_WALLET"
+                   th:checked="${selectedPayment.name() == 'EB_WALLET'}">
+            平台錢包
+            <span class="muted" th:text="|（目前餘額 NT$${#numbers.formatInteger(preview.walletBalance(), 1, 'COMMA')}）|"></span>
+            <span class="tag warn" th:unless="${preview.walletEnough()}">餘額不足</span>
+          </label>
+          <label class="radio-line" th:classappend="${!preview.codAllowed()} ? 'disabled' : ''">
+            <input type="radio" name="paymentMethod" value="COD"
+                   th:checked="${selectedPayment.name() == 'COD'}"
+                   th:disabled="${!preview.codAllowed()}">
+            貨到付款
+          </label>
+          <div class="field-error" th:unless="${preview.codAllowed()}">貨到付款金額上限為 NT$20,000</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- amount summary -->
+    <aside class="card summary">
+      <div class="card-head"><b>金額明細</b></div>
+      <div class="card-body">
+        <div class="sum-row"><span>商品小計</span>
+          <span th:text="|NT$${#numbers.formatInteger(preview.amount().subtotal(), 1, 'COMMA')}|"></span></div>
+        <div class="sum-row" th:if="${preview.amount().discount() > 0}"><span>優惠券折抵</span>
+          <span class="discount" th:text="|−NT$${#numbers.formatInteger(preview.amount().discount(), 1, 'COMMA')}|"></span></div>
+        <div class="sum-row"><span>運費</span>
+          <span th:text="${preview.amount().shippingFee() == 0} ? '免運費' : 'NT$' + ${preview.amount().shippingFee()}"></span></div>
+        <div class="muted small" th:if="${preview.amount().shippingFee() > 0}">商品小計滿 NT$499 免運費</div>
+        <div class="sum-row total"><span>應付總額</span>
+          <span th:text="|NT$${#numbers.formatInteger(preview.amount().total(), 1, 'COMMA')}|"></span></div>
+        <button type="submit" class="primary block" th:disabled="${!preview.hasAddress()}">下訂單</button>
+        <a class="link block center" th:href="@{/cart}">返回購物車</a>
+      </div>
+    </aside>
+  </form>
+</main>
+</body>
+</html>

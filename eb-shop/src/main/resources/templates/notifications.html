@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-Hant">
+<head th:replace="~{fragments/layout :: head('站內通知')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('notifications')}"></header>
+<main class="page narrow">
+  <h1>站內通知</h1>
+  <section class="card">
+    <ul class="notice-list">
+      <li th:each="n : ${notifications}" th:classappend="${unreadIds.contains(n.notificationId)} ? 'unread' : ''">
+        <div th:text="${n.message}"></div>
+        <small class="muted" th:text="${#temporals.format(n.createdAt, 'yyyy/MM/dd HH:mm')}"></small>
+      </li>
+      <li th:if="${#lists.isEmpty(notifications)}" class="empty">目前沒有通知</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

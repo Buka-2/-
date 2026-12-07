@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-Hant">
+<head th:replace="~{fragments/layout :: head('我的訂單')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('orders')}"></header>
+<main class="page">
+  <h1>我的訂單</h1>
+  <section class="card">
+    <table class="table">
+      <thead>
+      <tr><th>訂單編號</th><th>賣家</th><th>下單時間</th><th>付款方式</th><th class="num">應付總額</th><th>狀態</th></tr>
+      </thead>
+      <tbody>
+      <tr th:each="o : ${orders}">
+        <td><a th:href="@{/orders/{id}/success(id=${o.orderId})}" th:text="${o.orderNumber}"></a></td>
+        <td th:text="${o.seller.sellerDisplayName}"></td>
+        <td th:text="${#temporals.format(o.createdAt, 'yyyy/MM/dd HH:mm')}"></td>
+        <td th:text="${o.paymentMethod.label}"></td>
+        <td class="num" th:text="|NT$${#numbers.formatInteger(o.totalAmount, 1, 'COMMA')}|"></td>
+        <td><span class="tag info" th:text="${o.status.label}"></span></td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(orders)}"><td colspan="6" class="empty">尚無訂單</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+</body>
+</html>
