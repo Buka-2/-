@@ -78,6 +78,25 @@ public class CartService {
         item.setQuantity(quantity);
     }
 
+    /**
+     * Saves the quantities typed on the cart page (cartItemId -> quantity), so they are
+     * kept when the buyer presses "去結帳" without pressing "更新" first.
+     * Only changed quantities are checked; an unchanged one is left for checkout to
+     * report (e.g. stock dropped below the cart quantity, REQ5-2 case 1).
+     * Runs in one transaction: if any quantity is invalid, none is saved.
+     */
+    @Transactional
+    public void updateQuantities(Long buyerId, Map<Long, Integer> quantities) {
+        for (Map.Entry<Long, Integer> entry : quantities.entrySet()) {
+            CartItem item = ownItem(buyerId, entry.getKey());
+            int quantity = entry.getValue();
+            if (item.getQuantity() != quantity) {
+                checkQuantity(item.getProduct(), quantity);
+                item.setQuantity(quantity);
+            }
+        }
+    }
+
     @Transactional
     public void remove(Long buyerId, Long cartItemId) {
         cartItemRepository.delete(ownItem(buyerId, cartItemId));

@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -85,6 +86,30 @@ class OrderServiceTest {
         assertEquals(0, order.getShippingFee());
         assertEquals(550, order.getTotalAmount());
         assertTrue(couponRepository.findByOwnerAndCodeIgnoreCase(buyer, "SAVE50").orElseThrow().isUsed());
+    }
+
+    @Test
+    void updateQuantities_savesChangedQuantity_andSkipsUnchangedOne() {
+        Member buyer = buyer();
+        Long toteId = cartItemId(buyer, "帆布托特包");
+        // 陶瓷馬克杯: cart quantity 2 but only 1 in stock. Unchanged, so it is not checked here;
+        // checkout reports it instead (REQ5-2 case 1).
+        Long mugId = cartItemId(buyer, "陶瓷馬克杯");
+
+        cartService.updateQuantities(buyer.getMemberId(), Map.of(toteId, 2, mugId, 2));
+
+        assertEquals(2, cartItemRepository.findById(toteId).orElseThrow().getQuantity());
+        assertEquals(2, cartItemRepository.findById(mugId).orElseThrow().getQuantity());
+    }
+
+    @Test
+    void updateQuantities_rejectsQuantityAboveStock() {
+        Member buyer = buyer();
+        Long toteId = cartItemId(buyer, "帆布托特包");
+        int stock = product("帆布托特包").getStock();
+
+        assertThrows(CartException.class,
+                () -> cartService.updateQuantities(buyer.getMemberId(), Map.of(toteId, stock + 1)));
     }
 
     @Test

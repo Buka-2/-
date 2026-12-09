@@ -3,6 +3,8 @@ package com.eb.web;
 import com.eb.entity.Order;
 import com.eb.entity.PaymentMethod;
 import com.eb.entity.ShippingAddress;
+import com.eb.service.CartException;
+import com.eb.service.CartService;
 import com.eb.service.CheckoutException;
 import com.eb.service.CheckoutPreview;
 import com.eb.service.OrderService;
@@ -18,6 +20,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * UC-01 Place Order: 購物車勾選 → 結帳頁 → 下訂單 → 訂單成立.
@@ -30,18 +33,25 @@ public class CheckoutController {
     private static final Logger log = LoggerFactory.getLogger(CheckoutController.class);
 
     private final OrderService orderService;
+    private final CartService cartService;
 
-    public CheckoutController(OrderService orderService) {
+    public CheckoutController(OrderService orderService, CartService cartService) {
         this.orderService = orderService;
+        this.cartService = cartService;
     }
 
-    /** Cart page "去結帳". */
+    /**
+     * Cart page "去結帳". Quantities the buyer changed on the cart page are saved first,
+     * so checkout uses them even if "更新" was not pressed.
+     */
     @PostMapping("/checkout")
     public String start(@RequestParam(name = "cartItemIds", required = false) List<Long> cartItemIds,
+                        @RequestParam Map<String, String> params,
                         HttpSession session, RedirectAttributes redirect) {
         try {
+            cartService.updateQuantities(memberId(session), CartQuantityParams.parse(params));
             orderService.validateSelection(memberId(session), cartItemIds);
-        } catch (CheckoutException e) {
+        } catch (CartException | CheckoutException e) {
             redirect.addFlashAttribute("error", e.getMessage());
             return "redirect:/cart";
         }

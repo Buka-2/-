@@ -8,6 +8,8 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.Map;
+
 @Controller
 @RequestMapping("/cart")
 public class CartController {
@@ -35,11 +37,12 @@ public class CartController {
         return "redirect:/products";
     }
 
-    @PostMapping("/{cartItemId}/quantity")
-    public String updateQuantity(@PathVariable Long cartItemId, @RequestParam int quantity,
-                                 HttpSession session, RedirectAttributes redirect) {
+    /** "更新": saves every quantity shown on the cart page. */
+    @PostMapping("/quantities")
+    public String updateQuantities(@RequestParam Map<String, String> params,
+                                   HttpSession session, RedirectAttributes redirect) {
         try {
-            cartService.updateQuantity(memberId(session), cartItemId, quantity);
+            cartService.updateQuantities(memberId(session), CartQuantityParams.parse(params));
             redirect.addFlashAttribute("toast", "數量已更新");
         } catch (CartException e) {
             redirect.addFlashAttribute("error", e.getMessage());

@@ -8,7 +8,7 @@
   <p class="muted">勾選<b>同一賣家</b>的商品後按「去結帳」。加入購物車不會保留庫存。</p>
   <div th:replace="~{fragments/layout :: messages}"></div>
 
-  <!-- checkboxes below belong to this form through the HTML "form" attribute -->
+  <!-- checkboxes and quantity inputs below belong to this form through the HTML "form" attribute -->
   <form id="checkoutForm" method="post" th:action="@{/checkout}"></form>
 
   <div class="empty card" th:if="${#lists.isEmpty(groups)}">
@@ -35,10 +35,12 @@
         </td>
         <td class="num" th:text="|NT$${#numbers.formatInteger(item.product.price, 1, 'COMMA')}|"></td>
         <td>
-          <form class="qty-form" method="post" th:action="@{/cart/{id}/quantity(id=${item.cartItemId})}">
-            <input type="number" name="quantity" min="1" th:value="${item.quantity}">
-            <button type="submit" class="link">更新</button>
-          </form>
+          <!-- the quantity is part of checkoutForm, so "去結帳" also sends it -->
+          <div class="qty-form">
+            <input type="number" min="1" form="checkoutForm"
+                   th:name="|qty_${item.cartItemId}|" th:value="${item.quantity}">
+            <button type="submit" class="link" form="checkoutForm" th:formaction="@{/cart/quantities}">更新</button>
+          </div>
         </td>
         <td class="num" th:text="|NT$${#numbers.formatInteger(item.subtotal, 1, 'COMMA')}|"></td>
         <td>
