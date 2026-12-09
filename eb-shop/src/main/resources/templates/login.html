@@ -2,8 +2,14 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="zh-Hant">
 <head th:replace="~{fragments/layout :: head('登入')}"></head>
 <body class="login-body">
-<main class="login-card">
+<section class="login-hero">
   <div class="login-brand"><span class="logo">EB</span>網購平台</div>
+  <div>
+    <h2>挑好商品，<br>一次結帳。</h2>
+    <p>登入後即可管理購物車、套用優惠券，並以平台錢包或貨到付款完成下單。</p>
+  </div>
+</section>
+<main class="login-card">
   <h1>會員登入</h1>
   <div class="alert error" th:if="${error}" th:text="${error}"></div>
   <form method="post" th:action="@{/login}">

@@ -13,7 +13,7 @@
 
       <!-- 1. items -->
       <section class="card">
-        <div class="card-head">🏪 <b th:text="${preview.seller().sellerDisplayName}">賣家</b></div>
+        <div class="card-head"><span class="step">1</span><span class="store" th:text="${preview.seller().sellerDisplayName}">賣家</span></div>
         <table class="table">
           <thead><tr><th>商品</th><th class="num">單價</th><th class="num">數量</th><th class="num">小計</th></tr></thead>
           <tbody>
@@ -29,7 +29,7 @@
 
       <!-- 2. shipping address -->
       <section class="card">
-        <div class="card-head"><b>收件地址</b></div>
+        <div class="card-head"><span class="step">2</span><b>收件地址</b></div>
         <div class="card-body">
           <select name="addressId" th:if="${preview.hasAddress()}" class="block">
             <option th:each="a : ${preview.addresses()}"
@@ -43,7 +43,7 @@
 
       <!-- 3. coupon -->
       <section class="card">
-        <div class="card-head"><b>優惠券</b></div>
+        <div class="card-head"><span class="step">3</span><b>優惠券</b></div>
         <div class="card-body">
           <div th:if="${preview.appliedCoupon() != null}" class="coupon-applied">
             <span>已套用
@@ -65,7 +65,7 @@
 
       <!-- 4. payment method -->
       <section class="card">
-        <div class="card-head"><b>付款方式</b></div>
+        <div class="card-head"><span class="step">4</span><b>付款方式</b></div>
         <div class="card-body">
           <label class="radio-line">
             <input type="radio" name="paymentMethod" value="EB_WALLET"

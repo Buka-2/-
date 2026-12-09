@@ -10,9 +10,11 @@
     <article class="product-card" th:each="p : ${products}">
       <div class="product-icon" th:text="${p.icon}">📦</div>
       <h3 th:text="${p.name}">商品名稱</h3>
-      <div class="muted" th:text="${p.seller.sellerDisplayName}">賣家</div>
-      <div class="price" th:text="|NT$${#numbers.formatInteger(p.price, 1, 'COMMA')}|">NT$0</div>
-      <div class="muted" th:text="|剩餘庫存 ${p.stock} 件|">剩餘庫存</div>
+      <div class="seller" th:text="${p.seller.sellerDisplayName}">賣家</div>
+      <div class="product-meta">
+        <span class="price" th:text="|NT$${#numbers.formatInteger(p.price, 1, 'COMMA')}|">NT$0</span>
+        <span class="stock" th:text="|剩餘庫存 ${p.stock} 件|">剩餘庫存</span>
+      </div>
       <form method="post" th:action="@{/cart/add}">
         <input type="hidden" name="productId" th:value="${p.productId}">
         <button type="submit" class="secondary block"
