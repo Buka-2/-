@@ -16,7 +16,7 @@
   </div>
 
   <section class="card" th:each="g : ${groups}">
-    <div class="card-head">🏪 <b th:text="${g.seller().sellerDisplayName}">賣家</b></div>
+    <div class="card-head"><span class="store" th:text="${g.seller().sellerDisplayName}">賣家</span></div>
     <table class="table">
       <thead>
       <tr><th class="col-check"></th><th>商品</th><th class="num">單價</th><th>數量</th><th class="num">小計</th><th></th></tr>

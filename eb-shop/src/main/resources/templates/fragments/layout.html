@@ -8,21 +8,30 @@
 </head>
 <body>
 
-<header th:fragment="header(active)" class="topbar">
+<header th:fragment="header(active)" class="sidebar">
   <a class="brand" th:href="@{/cart}"><span class="logo">EB</span>網購平台</a>
+  <div class="user-card" th:if="${currentMember != null}">
+    <div class="avatar" th:text="${#strings.substring(currentMember.name, 0, 1)}">王</div>
+    <div>
+      <div class="user-name" th:text="${currentMember.name}">王小明</div>
+      <div class="wallet" th:text="|錢包 NT$${#numbers.formatInteger(currentMember.walletBalance, 1, 'COMMA')}|">錢包 NT$1,000</div>
+    </div>
+  </div>
   <nav class="nav">
-    <a th:href="@{/products}" th:classappend="${active == 'products'} ? 'active' : ''">商品</a>
-    <a th:href="@{/cart}" th:classappend="${active == 'cart'} ? 'active' : ''">購物車
+    <a th:href="@{/products}" th:classappend="${active == 'products'} ? 'active' : ''">
+      <svg viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M5 13v7h14v-7"/></svg>商品</a>
+    <a th:href="@{/cart}" th:classappend="${active == 'cart'} ? 'active' : ''">
+      <svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a1.5 1.5 0 0 0 1.5 1.2h8.8a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg>購物車
       <span class="count" th:if="${cartCount != null and cartCount > 0}" th:text="${cartCount}"></span></a>
-    <a th:href="@{/orders}" th:classappend="${active == 'orders'} ? 'active' : ''">我的訂單</a>
-    <a th:href="@{/notifications}" th:classappend="${active == 'notifications'} ? 'active' : ''">通知
+    <a th:href="@{/orders}" th:classappend="${active == 'orders'} ? 'active' : ''">
+      <svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h7M9 17h7"/></svg>我的訂單</a>
+    <a th:href="@{/notifications}" th:classappend="${active == 'notifications'} ? 'active' : ''">
+      <svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>通知
       <span class="count" th:if="${unreadCount != null and unreadCount > 0}" th:text="${unreadCount}"></span></a>
   </nav>
-  <div class="user" th:if="${currentMember != null}">
-    <span th:text="${currentMember.name}">王小明</span>
-    <span class="wallet" th:text="|錢包 NT$${#numbers.formatInteger(currentMember.walletBalance, 1, 'COMMA')}|">錢包 NT$1,000</span>
-    <form method="post" th:action="@{/logout}"><button type="submit" class="link">登出</button></form>
-  </div>
+  <form class="logout" method="post" th:action="@{/logout}" th:if="${currentMember != null}">
+    <button type="submit" class="link">登出</button>
+  </form>
 </header>
 
 <div th:fragment="messages">
