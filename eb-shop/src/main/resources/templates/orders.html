@@ -12,7 +12,7 @@
       </thead>
       <tbody>
       <tr th:each="o : ${orders}">
-        <td><a th:href="@{/orders/{id}/success(id=${o.orderId})}" th:text="${o.orderNumber}"></a></td>
+        <td><a th:href="@{/orders/{id}(id=${o.orderId})}" th:text="${o.orderNumber}"></a></td>
         <td th:text="${o.seller.sellerDisplayName}"></td>
         <td th:text="${#temporals.format(o.createdAt, 'yyyy/MM/dd HH:mm')}"></td>
         <td th:text="${o.paymentMethod.label}"></td>

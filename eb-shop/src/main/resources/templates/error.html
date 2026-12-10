@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-Hant">
+<head th:replace="~{fragments/layout :: head('發生錯誤')}"></head>
+<body class="login-body">
+<section class="login-hero">
+  <div class="login-brand"><span class="logo">EB</span>網購平台</div>
+  <div>
+    <h2 th:switch="${status}">
+      <span th:case="404">找不到<br>這個頁面</span>
+      <span th:case="400">請求的<br>內容有誤</span>
+      <span th:case="405">不支援<br>這個操作</span>
+      <span th:case="*">系統<br>發生錯誤</span>
+    </h2>
+    <p th:text="${status != null} ? |錯誤代碼 ${status}| : ''"></p>
+  </div>
+</section>
+<main class="login-card">
+  <h1>發生錯誤</h1>
+  <p class="muted">請回到商品頁重新操作。</p>
+  <a class="primary block" th:href="@{/products}">回到商品頁</a>
+</main>
+</body>
+</html>

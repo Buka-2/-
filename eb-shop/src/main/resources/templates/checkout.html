@@ -80,7 +80,8 @@
                    th:disabled="${!preview.codAllowed()}">
             貨到付款
           </label>
-          <div class="field-error" th:unless="${preview.codAllowed()}">貨到付款金額上限為 NT$20,000</div>
+          <div class="field-error" th:unless="${preview.codAllowed()}"
+               th:text="|貨到付款金額上限為 NT$${#numbers.formatInteger(T(com.eb.entity.OrderAmount).COD_LIMIT, 1, 'COMMA')}|">貨到付款金額上限為 NT$20,000</div>
         </div>
       </section>
     </div>
@@ -94,8 +95,9 @@
         <div class="sum-row" th:if="${preview.amount().discount() > 0}"><span>優惠券折抵</span>
           <span class="discount" th:text="|−NT$${#numbers.formatInteger(preview.amount().discount(), 1, 'COMMA')}|"></span></div>
         <div class="sum-row"><span>運費</span>
-          <span th:text="${preview.amount().shippingFee() == 0} ? '免運費' : 'NT$' + ${preview.amount().shippingFee()}"></span></div>
-        <div class="muted small" th:if="${preview.amount().shippingFee() > 0}">商品小計滿 NT$499 免運費</div>
+          <span th:text="${preview.amount().shippingFee() == 0} ? '免運費' : |NT$${#numbers.formatInteger(preview.amount().shippingFee(), 1, 'COMMA')}|"></span></div>
+        <div class="muted small" th:if="${preview.amount().shippingFee() > 0}"
+             th:text="|商品小計滿 NT$${#numbers.formatInteger(T(com.eb.entity.OrderAmount).FREE_SHIPPING_THRESHOLD, 1, 'COMMA')} 免運費|">商品小計滿 NT$499 免運費</div>
         <div class="sum-row total"><span>應付總額</span>
           <span th:text="|NT$${#numbers.formatInteger(preview.amount().total(), 1, 'COMMA')}|"></span></div>
         <button type="submit" class="primary block" th:disabled="${!preview.hasAddress()}">下訂單</button>

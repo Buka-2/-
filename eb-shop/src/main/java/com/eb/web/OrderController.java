@@ -28,6 +28,17 @@ public class OrderController {
         return "order-success";
     }
 
+    /** Order detail opened from the order list; buyer's own orders only (NFR-S2). */
+    @GetMapping("/orders/{orderId}")
+    public String detail(@PathVariable Long orderId, HttpSession session, Model model) {
+        Order order = orderService.findOwnOrder(memberId(session), orderId);
+        if (order == null) {
+            return "redirect:/orders";
+        }
+        model.addAttribute("order", order);
+        return "order-detail";
+    }
+
     /** Buyer's own orders only (NFR-S2). */
     @GetMapping("/orders")
     public String list(HttpSession session, Model model) {

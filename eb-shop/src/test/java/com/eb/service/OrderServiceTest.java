@@ -68,8 +68,13 @@ class OrderServiceTest {
         assertFalse(cartItemRepository.existsById(itemId));
         // other cart items stay
         assertTrue(cartItemRepository.findByBuyerOrderByCartItemIdAsc(buyer).size() > 0);
-        assertEquals(1, notificationRepository.findByRecipientOrderByCreatedAtDescNotificationIdDesc(buyer).size());
-        assertEquals(1, notificationRepository.findByRecipientOrderByCreatedAtDescNotificationIdDesc(order.getSeller()).size());
+        var buyerNotices = notificationRepository.findByRecipientOrderByCreatedAtDescNotificationIdDesc(buyer);
+        var sellerNotices = notificationRepository.findByRecipientOrderByCreatedAtDescNotificationIdDesc(order.getSeller());
+        assertEquals(1, buyerNotices.size());
+        assertEquals(1, sellerNotices.size());
+        // each notification carries the order number (acceptance criteria, happy path)
+        assertTrue(buyerNotices.get(0).getMessage().contains(order.getOrderNumber()));
+        assertTrue(sellerNotices.get(0).getMessage().contains(order.getOrderNumber()));
     }
 
     @Test

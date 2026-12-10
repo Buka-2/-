@@ -49,7 +49,9 @@ public class CartService {
 
     @Transactional
     public void addToCart(Long buyerId, Long productId) {
-        Member buyer = memberRepository.findById(buyerId).orElseThrow();
+        // Lock the buyer's row first: two quick clicks on "加入購物車" are handled one after
+        // the other, so they raise the quantity instead of creating two rows for one product.
+        Member buyer = memberRepository.findForUpdate(buyerId).orElseThrow();
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new CartException("找不到此商品"));
         if (!product.isListed()) {

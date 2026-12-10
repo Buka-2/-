@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="zh-Hant">
+<head th:replace="~{fragments/layout :: head('訂單明細')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('orders')}"></header>
+<main class="page narrow">
+  <section class="card detail">
+    <h1>訂單明細</h1>
+    <div class="order-number" th:text="${order.orderNumber}">EB202612020001</div>
+
+    <div class="detail-grid">
+      <div><small>賣家</small><b th:text="${order.seller.sellerDisplayName}"></b></div>
+      <div><small>付款方式</small><b th:text="${order.paymentMethod.label}"></b></div>
+      <div><small>訂單狀態</small><span class="tag info" th:text="${order.status.label}"></span></div>
+      <div><small>下單時間</small><b th:text="${#temporals.format(order.createdAt, 'yyyy/MM/dd HH:mm')}"></b></div>
+      <div th:if="${order.trackingNumber != null}"><small>物流單號</small><b th:text="${order.trackingNumber}"></b></div>
+      <div class="span2"><small>收件資訊</small>
+        <b th:text="|${order.recipientName}｜${order.recipientPhone}｜${order.shippingAddress}|"></b></div>
+    </div>
+
+    <table class="table">
+      <thead><tr><th>商品</th><th class="num">單價</th><th class="num">數量</th><th class="num">小計</th></tr></thead>
+      <tbody>
+      <tr th:each="i : ${order.items}">
+        <td th:text="${i.productName}"></td>
+        <td class="num" th:text="|NT$${#numbers.formatInteger(i.unitPrice, 1, 'COMMA')}|"></td>
+        <td class="num" th:text="${i.quantity}"></td>
+        <td class="num" th:text="|NT$${#numbers.formatInteger(i.subtotal, 1, 'COMMA')}|"></td>
+      </tr>
+      </tbody>
+    </table>
+    <div class="sum-lines">
+      <div><span>商品小計</span><span th:text="|NT$${#numbers.formatInteger(order.subtotal, 1, 'COMMA')}|"></span></div>
+      <div th:if="${order.discount > 0}"><span th:text="|優惠券折抵（${order.coupon.code}）|"></span>
+        <span th:text="|−NT$${#numbers.formatInteger(order.discount, 1, 'COMMA')}|"></span></div>
+      <div><span>運費</span>
+        <span th:text="${order.shippingFee == 0} ? '免運費' : |NT$${#numbers.formatInteger(order.shippingFee, 1, 'COMMA')}|"></span></div>
+      <div class="sum-total"><span>應付總額</span>
+        <span th:text="|NT$${#numbers.formatInteger(order.totalAmount, 1, 'COMMA')}|"></span></div>
+    </div>
+
+    <div class="action-row">
+      <a class="secondary" th:href="@{/orders}">返回我的訂單</a>
+      <a class="primary" th:href="@{/products}">繼續購物</a>
+    </div>
+  </section>
+</main>
+</body>
+</html>

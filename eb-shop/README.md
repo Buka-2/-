@@ -76,6 +76,7 @@ src/main/java/com/eb/
 ├── repository/    資料存取（Spring Data JPA）
 ├── service/
 │   ├── OrderService           ★ 核心：validateSelection / previewCheckout / placeOrder
+│   ├── OrderNumberGenerator   訂單編號（EB＋日期＋4 位流水號），鎖定當日流水號列，同時下單也不會重號
 │   ├── CheckoutException      下單例外（REQ5-2），Reason 列舉各種情況
 │   ├── CheckoutPreview        結帳頁顯示的資料
 │   ├── CartService, AuthService, NotificationService
@@ -97,8 +98,9 @@ src/test/java/                 單元測試與 OrderService 整合測試
 | 顯示結帳頁 | `OrderService.previewCheckout()`、`checkout.html` |
 | 金額計算（運費、免運、優惠券） | `OrderAmount.calculate()`、`Coupon.checkUsable()`、`Coupon.discountFor()` |
 | 下訂單：再次確認、扣庫存、建立訂單、扣錢包、標記優惠券、移出購物車、通知 | `OrderService.placeOrder()` 第 1～5 段 |
-| 全部成功或全部不生效（REQ5-3） | `placeOrder()` 上的 `@Transactional`；任一步丟出例外即整筆還原 |
-| 同時搶購最後一件不超賣 | `placeOrder()` 以 `PESSIMISTIC_WRITE` 鎖定商品與買家資料列 |
+| 全部成功或全部不生效（REQ5-3） | `placeOrder()` 上的 `@Transactional`；任一步丟出例外即整筆還原（測試：`OrderServiceConcurrencyTest.failureAfterTheOrderWasCreated_undoesEverything`） |
+| 同時搶購最後一件不超賣 | `placeOrder()` 以 `PESSIMISTIC_WRITE` 鎖定商品與買家資料列（測試：`twoBuyersRaceForTheLastItem_onlyOneOrderIsCreated`） |
+| 同時下單訂單編號不重複 | `OrderNumberGenerator.next()` 鎖定當日流水號列（測試：`ordersPlacedAtTheSameTime_getDifferentOrderNumbers`） |
 | 訂單狀態轉換（State-chart） | `Order.ship()`、`Order.confirmReceipt()`、`Order.cancel()`（本專題 UI 只會產生 TO_SHIP） |
 
 ## 簡化與範圍說明
@@ -108,3 +110,4 @@ src/test/java/                 單元測試與 OrderService 整合測試
 - 地址、優惠券、錢包餘額都是示範資料，不提供新增或儲值畫面。
 - 優惠券屬於個別買家，每張只能使用一次。
 - 未使用 Spring Security，表單沒有 CSRF 防護；僅供本機示範使用。
+- H2 資料庫網頁主控台（`/h2-console`）不需登入即可開啟，方便示範時查看資料表；正式環境應關閉（`spring.h2.console.enabled=false`）。

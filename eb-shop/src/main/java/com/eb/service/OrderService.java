@@ -11,10 +11,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Core use case UC-01 Place Order (REQ5).
@@ -22,27 +23,28 @@ import java.util.List;
 @Service
 public class OrderService {
 
-    private static final DateTimeFormatter ORDER_DATE = DateTimeFormatter.ofPattern("yyyyMMdd");
-
     private final MemberRepository memberRepository;
     private final CartItemRepository cartItemRepository;
     private final ShippingAddressRepository addressRepository;
     private final CouponRepository couponRepository;
     private final OrderRepository orderRepository;
     private final NotificationService notificationService;
+    private final OrderNumberGenerator orderNumberGenerator;
 
     @PersistenceContext
     private EntityManager entityManager;
 
     public OrderService(MemberRepository memberRepository, CartItemRepository cartItemRepository,
                         ShippingAddressRepository addressRepository, CouponRepository couponRepository,
-                        OrderRepository orderRepository, NotificationService notificationService) {
+                        OrderRepository orderRepository, NotificationService notificationService,
+                        OrderNumberGenerator orderNumberGenerator) {
         this.memberRepository = memberRepository;
         this.cartItemRepository = cartItemRepository;
         this.addressRepository = addressRepository;
         this.couponRepository = couponRepository;
         this.orderRepository = orderRepository;
         this.notificationService = notificationService;
+        this.orderNumberGenerator = orderNumberGenerator;
     }
 
     /**
@@ -130,13 +132,17 @@ public class OrderService {
         }
 
         // 2. Re-check product status and stock (REQ5-2 cases 1 and 2).
+        //    Quantities are added up per product, so two cart rows of the same product
+        //    cannot both pass the check for the last pieces in stock.
+        Map<Long, Integer> requestedPerProduct = new HashMap<>();
         for (CartItem item : items) {
             Product product = item.getProduct();
             if (!product.isListed()) {
                 throw new CheckoutException(Reason.PRODUCT_DELISTED,
                         product.getName() + " 已下架", item.getCartItemId());
             }
-            if (!product.hasEnoughStock(item.getQuantity())) {
+            int requested = requestedPerProduct.merge(product.getProductId(), item.getQuantity(), Integer::sum);
+            if (!product.hasEnoughStock(requested)) {
                 throw new CheckoutException(Reason.OUT_OF_STOCK,
                         product.getName() + " 庫存不足，目前剩餘 " + product.getStock() + " 件", item.getCartItemId());
             }
@@ -173,7 +179,7 @@ public class OrderService {
         }
 
         Member seller = items.get(0).getProduct().getSeller();
-        Order order = new Order(nextOrderNumber(now.toLocalDate()), buyer, seller, address,
+        Order order = new Order(orderNumberGenerator.next(now.toLocalDate()), buyer, seller, address,
                 paymentMethod, amount, coupon, now);
         for (CartItem item : items) {
             order.addItem(item.getProduct(), item.getQuantity());
@@ -241,17 +247,6 @@ public class OrderService {
             throw new CheckoutException(Reason.NO_ADDRESS, "請先新增收件地址");
         }
         return address;
-    }
-
-    private String nextOrderNumber(LocalDate date) {
-        String prefix = "EB" + date.format(ORDER_DATE);
-        int next = orderRepository.findTopByOrderNumberStartingWithOrderByOrderNumberDesc(prefix)
-                .map(last -> Integer.parseInt(last.getOrderNumber().substring(prefix.length())) + 1)
-                .orElse(1);
-        if (next > 9999) {
-            throw new IllegalStateException("daily order number sequence exhausted");
-        }
-        return prefix + String.format("%04d", next);
     }
 
     private static int subtotalOf(List<CartItem> items) {
