@@ -7,7 +7,7 @@
 
 - Java 17、Spring Boot 3.3（Web MVC、Thymeleaf 伺服器端頁面、Spring Data JPA）
 - H2 檔案資料庫：不需另外安裝資料庫，資料存在專案資料夾的 `data/`，重新啟動不會遺失（NFR-O2）
-- 密碼以 BCrypt 雜湊儲存（NFR-S1）；閒置 30 分鐘自動登出（NFR-S3）
+- 密碼以 BCrypt 雜湊儲存（NFR-S1）；閒置 30 分鐘自動登出（NFR-S3）；登入狀態只存在 cookie，不會出現在網址
 
 ## 安裝與執行
 
@@ -43,10 +43,10 @@
 
 | # | 操作 | 預期結果 |
 |---|---|---|
-| 1 | 勾選「不鏽鋼保溫杯」→ 去結帳 → 平台錢包 → 下訂單 | 小計 480、運費 60、應付 540。訂單成立頁顯示訂單編號（EB＋日期＋4 位流水號）。錢包 1,000 → 460，保溫杯庫存 10 → 9，項目移出購物車，未勾選項目留在購物車 |
+| 1 | 勾選「不鏽鋼保溫杯」→ 去結帳 → 平台錢包 → 下訂單 | 小計 480、運費 60、應付 540。訂單成立頁顯示訂單編號（EB＋日期＋4 位流水號）。錢包 1,000 → 460，保溫杯庫存 10 → 9，項目移出購物車，未勾選項目留在購物車。到左側「我的訂單」點訂單編號可看訂單明細 |
 | 2 | 勾選「香氛蠟燭」＋「帆布托特包」→ 去結帳 | 小計 499，運費顯示「免運費」，應付 499 |
-| 3 | 把「帆布托特包」數量改為 2（小計 600）→ 去結帳 → 輸入 `SAVE50` 套用 | 折抵 50、免運（以折扣前小計判斷）、應付 550 |
-| 4 | 任一訂單成立後，點上方「通知」；再登出，改用賣家帳號登入看「通知」 | 買家、賣家各收到一則含訂單編號的通知 |
+| 3 | 把「帆布托特包」數量改為 2（小計 600）→ 去結帳 → 輸入 `SAVE50` 套用 | 折抵 50、免運（以折扣前小計判斷）、應付 550。改了數量不必先按「更新」，去結帳時會一併儲存 |
+| 4 | 任一訂單成立後，點左側選單的「通知」；再登出，改用賣家帳號登入看「通知」 | 買家、賣家各收到一則含訂單編號的通知 |
 
 **例外流程**（全部不建立訂單、不扣庫存、不扣款）
 
@@ -59,6 +59,7 @@
 | 9 | 勾選「藍牙耳機」（1,280）→ 平台錢包 → 下訂單 | 「錢包餘額不足（目前餘額 NT$1,000）」；改選貨到付款即可成立 |
 | 10 | 勾選「輕薄筆電」（25,900）→ 去結帳 | 「貨到付款」選項停用，顯示「貨到付款金額上限為 NT$20,000」 |
 | 11 | 以 `noaddr@eb.com` 登入，勾選「帆布托特包」→ 去結帳 | 顯示「請先新增收件地址」，「下訂單」按鈕停用 |
+| 12 | 勾選「不鏽鋼保溫杯」→ 去結帳（應付 540）；另開一個分頁，在購物車把它的數量改為 2 並按「更新」；回到原分頁按「下訂單」 | 「購物車內容已變更，應付總額由 NT$540 變為 NT$960，請確認後再下訂單」，結帳頁改顯示 960；再按一次「下訂單」才成立 |
 
 購物車項目用完後，可到「商品」頁按「加入購物車」放回。
 
@@ -72,22 +73,26 @@ src/main/java/com/eb/
 │   ├── Member, ShippingAddress, Product, CartItem, Coupon
 │   ├── Order, OrderItem, Notification
 │   ├── OrderAmount            金額計算規則（REQ5-1）
+│   ├── OrderSequence          每日訂單流水號（一天一列）
 │   └── OrderStatus, PaymentMethod, ProductStatus, MemberStatus
-├── repository/    資料存取（Spring Data JPA）
+├── repository/    資料存取（Spring Data JPA）；findForUpdate() 為加鎖查詢（SELECT ... FOR UPDATE）
 ├── service/
 │   ├── OrderService           ★ 核心：validateSelection / previewCheckout / placeOrder
 │   ├── OrderNumberGenerator   訂單編號（EB＋日期＋4 位流水號），鎖定當日流水號列，同時下單也不會重號
 │   ├── CheckoutException      下單例外（REQ5-2），Reason 列舉各種情況
 │   ├── CheckoutPreview        結帳頁顯示的資料
-│   ├── CartService, AuthService, NotificationService
+│   ├── CartService            加入購物車、改數量、刪除（CartException）
+│   └── AuthService, NotificationService
 ├── web/           Controller（頁面流程）
 │   ├── CheckoutController     ★ 去結帳 → 結帳頁 → 套用優惠券 → 下訂單
+│   ├── CartQuantityParams     讀取購物車頁的數量欄位（qty_<cartItemId>）
 │   ├── CartController, OrderController, NotificationController, ProductController, AuthController
+│   └── LoginInterceptor, SessionKeys, GlobalModelAdvice   登入檢查與各頁共用資料
 └── config/
     ├── AppConfig              登入檢查、BCrypt
     └── DataSeeder             第一次啟動時建立示範資料
-src/main/resources/templates/  頁面：login, products, cart, checkout, order-success, orders, notifications
-src/test/java/                 單元測試與 OrderService 整合測試
+src/main/resources/templates/  頁面：login, products, cart, checkout, order-success, orders, order-detail, notifications, error
+src/test/java/                 entity 單元測試；OrderServiceTest（下單流程）；OrderServiceConcurrencyTest（同時操作與交易還原）
 ```
 
 ### 核心流程在程式中的位置
@@ -101,6 +106,12 @@ src/test/java/                 單元測試與 OrderService 整合測試
 | 全部成功或全部不生效（REQ5-3） | `placeOrder()` 上的 `@Transactional`；任一步丟出例外即整筆還原（測試：`OrderServiceConcurrencyTest.failureAfterTheOrderWasCreated_undoesEverything`） |
 | 同時搶購最後一件不超賣 | `placeOrder()` 以 `PESSIMISTIC_WRITE` 鎖定商品與買家資料列（測試：`twoBuyersRaceForTheLastItem_onlyOneOrderIsCreated`） |
 | 同時下單訂單編號不重複 | `OrderNumberGenerator.next()` 鎖定當日流水號列（測試：`ordersPlacedAtTheSameTime_getDifferentOrderNumbers`） |
+| 連按兩次「下訂單」只成立一筆 | `placeOrder()` 鎖定買家資料列，第二次送出要等第一次完成；此時項目已移出購物車，第二次整筆還原（測試：`sameCartItemSubmittedTwiceAtTheSameTime_createsOnlyOneOrder`） |
+| 庫存以「同一商品的總數量」檢查 | `placeOrder()` 依商品加總購物車各列數量（測試：`duplicateCartRowsOfTheLastItem_areRejectedAsOutOfStock`） |
+| 連按兩次「加入購物車」只增加數量 | `CartService.addToCart()` 先鎖定買家資料列（測試：`doubleClickOnAddToCart_raisesTheQuantityInsteadOfCreatingTwoRows`） |
+| 改了數量直接去結帳也會儲存 | `CartService.updateQuantities()`、`CartQuantityParams.parse()`（測試：`updateQuantities_savesChangedQuantity_andSkipsUnchangedOne`） |
+| 金額與結帳頁顯示不同時不下單 | 結帳頁送出 `expectedTotal`，`placeOrder()` 重算後不同即丟出 `AMOUNT_CHANGED`（測試：`cartChangedInAnotherTab_totalDiffers_nothingChanges`） |
+| 訂單明細（只能看自己的訂單） | `OrderController` 的 `/orders/{orderId}`、`order-detail.html` |
 | 訂單狀態轉換（State-chart） | `Order.ship()`、`Order.confirmReceipt()`、`Order.cancel()`（本專題 UI 只會產生 TO_SHIP） |
 
 ## 簡化與範圍說明
