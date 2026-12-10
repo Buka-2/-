@@ -78,6 +78,34 @@ class OrderServiceTest {
     }
 
     @Test
+    void cartChangedInAnotherTab_totalDiffers_nothingChanges() {
+        Member buyer = buyer();
+        Long itemId = cartItemId(buyer, "不鏽鋼保溫杯");
+        Long addressId = defaultAddressId(buyer);
+        int seen = orderService.previewCheckout(buyer.getMemberId(), List.of(itemId), null).amount().total();
+        assertEquals(540, seen);
+
+        // another tab raises the quantity to 2 before 下訂單 is pressed
+        cartService.updateQuantities(buyer.getMemberId(), Map.of(itemId, 2));
+
+        CheckoutException e = assertThrows(CheckoutException.class, () ->
+                orderService.placeOrder(buyer.getMemberId(), List.of(itemId), addressId,
+                        PaymentMethod.EB_WALLET, null, seen));
+        assertEquals(Reason.AMOUNT_CHANGED, e.getReason());
+        assertTrue(e.getMessage().contains("NT$540") && e.getMessage().contains("NT$960"));
+        assertEquals(1000, buyer().getWalletBalance());
+        assertEquals(10, product("不鏽鋼保溫杯").getStock());
+        assertTrue(cartItemRepository.existsById(itemId));
+        assertEquals(0, orderRepository.count());
+
+        // after seeing the new amount, the buyer can place the order
+        Order order = orderService.placeOrder(buyer.getMemberId(), List.of(itemId), addressId,
+                PaymentMethod.EB_WALLET, null, 960);
+        assertEquals(960, order.getTotalAmount());
+        assertEquals(40, buyer().getWalletBalance());
+    }
+
+    @Test
     void placeOrder_withCoupon_subtotal600_pays550() {
         Member buyer = buyer();
         Long toteId = cartItemId(buyer, "帆布托特包");

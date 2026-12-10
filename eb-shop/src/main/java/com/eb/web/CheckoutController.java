@@ -115,6 +115,7 @@ public class CheckoutController {
     @PostMapping("/checkout/place")
     public String place(@RequestParam(required = false) Long addressId,
                         @RequestParam(required = false) PaymentMethod paymentMethod,
+                        @RequestParam(required = false) Integer expectedTotal,
                         HttpSession session, RedirectAttributes redirect) {
         List<Long> itemIds = selectedItemIds(session);
         if (itemIds == null) {
@@ -124,7 +125,10 @@ public class CheckoutController {
         String couponCode = (String) session.getAttribute(SessionKeys.CHECKOUT_COUPON);
 
         try {
-            Order order = orderService.placeOrder(memberId(session), itemIds, addressId, paymentMethod, couponCode);
+            // expectedTotal = the total shown on the checkout page; if the cart changed in
+            // another tab, the order is not placed and the page shows the new amount.
+            Order order = orderService.placeOrder(memberId(session), itemIds, addressId, paymentMethod,
+                    couponCode, expectedTotal);
             clearCheckout(session);
             return "redirect:/orders/" + order.getOrderId() + "/success";
         } catch (CheckoutException e) {

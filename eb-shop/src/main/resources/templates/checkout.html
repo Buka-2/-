@@ -9,6 +9,8 @@
   <div class="alert warn" th:each="notice : ${preview.notices()}" th:text="${notice}"></div>
 
   <form id="placeForm" method="post" th:action="@{/checkout/place}" class="checkout-layout">
+    <!-- the total the buyer sees; 下訂單 is refused if the cart changed meanwhile -->
+    <input type="hidden" name="expectedTotal" th:value="${preview.amount().total()}">
     <div class="checkout-main">
 
       <!-- 1. items -->

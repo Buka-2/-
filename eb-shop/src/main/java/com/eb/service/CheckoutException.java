@@ -17,7 +17,9 @@ public class CheckoutException extends RuntimeException {
         INSUFFICIENT_BALANCE,
         COD_LIMIT_EXCEEDED,
         NO_ADDRESS,
-        NO_PAYMENT_METHOD
+        NO_PAYMENT_METHOD,
+        /** The total differs from the one shown on the checkout page (cart changed meanwhile). */
+        AMOUNT_CHANGED
     }
 
     private final Reason reason;

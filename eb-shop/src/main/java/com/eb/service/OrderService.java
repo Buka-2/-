@@ -116,6 +116,18 @@ public class OrderService {
     @Transactional
     public Order placeOrder(Long buyerId, List<Long> cartItemIds, Long addressId,
                             PaymentMethod paymentMethod, String couponCode) {
+        return placeOrder(buyerId, cartItemIds, addressId, paymentMethod, couponCode, null);
+    }
+
+    /**
+     * Same as above, but the order is only placed when the total is still the one the
+     * buyer saw on the checkout page ({@code expectedTotal}). The cart may have changed in
+     * another browser tab in the meantime (quantity raised, item removed), and the buyer
+     * must never pay an amount they have not seen (US-04). {@code null} skips the check.
+     */
+    @Transactional
+    public Order placeOrder(Long buyerId, List<Long> cartItemIds, Long addressId,
+                            PaymentMethod paymentMethod, String couponCode, Integer expectedTotal) {
         Member buyer = memberRepository.findById(buyerId).orElseThrow();
         List<CartItem> items = loadSelection(buyer, cartItemIds);
         ShippingAddress address = resolveAddress(buyer, addressId);
@@ -161,6 +173,11 @@ public class OrderService {
             }
         }
         OrderAmount amount = OrderAmount.calculate(subtotal, coupon == null ? 0 : coupon.discountFor(subtotal));
+        if (expectedTotal != null && expectedTotal != amount.total()) {
+            throw new CheckoutException(Reason.AMOUNT_CHANGED,
+                    "購物車內容已變更，應付總額由 NT$" + String.format("%,d", expectedTotal)
+                            + " 變為 NT$" + String.format("%,d", amount.total()) + "，請確認後再下訂單");
+        }
 
         // 4. Payment rules (REQ5-2 cases 4 and 5).
         if (paymentMethod == PaymentMethod.COD && !amount.allowsCashOnDelivery()) {
